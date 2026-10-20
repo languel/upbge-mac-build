@@ -144,6 +144,15 @@ fi
 
 ccache --max-size=20G >> "$LOG" 2>&1 || true
 
+# Upstream master (from ~4b43255) requires a KTX package (KTX-Software, built
+# from source by build_environment) that Blender's prebuilt macOS libs don't
+# ship, so configure fails with "Could not find a package configuration file
+# provided by Ktx". Disable it: the only loss is glTF KTX2 texture support.
+# Pre-seed the CMake cache so the make wrapper's configure inherits it.
+if [[ ! -f "$BUILD_DIR/CMakeCache.txt" ]]; then
+    cmake -S "$SRC" -B "$BUILD_DIR" -G Ninja -DWITH_KTX=OFF >> "$LOG" 2>&1 || true
+fi
+
 # Build using the documented fast path. CMake will autodetect arm64 + Apple clang.
 make ninja ccache BUILD_DIR="$BUILD_DIR" >> "$LOG" 2>&1
 build_rc=$?
