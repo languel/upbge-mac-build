@@ -223,7 +223,7 @@ jobs:
           # Written for bash 3.2 (macOS ships no newer bash; GH's macOS
           # runners default the `run:` shell to it too) — no mapfile, no
           # associative arrays, both bash-4+ only.
-          echo "Retention: keep newest 3 releases, plus 1 per calendar month beyond that."
+          echo "Retention: keep newest 3 releases, plus 1 per calendar month, plus the newest release of each UPBGE version line (e.g. the last 0.53 survives once 0.54 ships)."
 
           releases=()
           while IFS= read -r line; do
@@ -234,22 +234,31 @@ jobs:
           echo "Found $total releases."
 
           seen_months="|"
+          seen_versions="|"
           keep_tags="|"
           i=0
           for entry in "${releases[@]}"; do
             tag="${entry%%|*}"
             month="${entry##*|}"
+            # Tags look like v0.53-alpha-<date>-<sha>; the version line is "0.53".
+            ver=$(echo "$tag" | sed -E 's/^v?([0-9]+\.[0-9]+).*/\1/')
+            keep=0
             if [ "$i" -lt 3 ]; then
-              keep_tags="${keep_tags}${tag}|"
-              seen_months="${seen_months}${month}|"
+              keep=1
             else
               case "$seen_months" in
                 *"|${month}|"*) : ;;  # this month already has a kept release
-                *)
-                  seen_months="${seen_months}${month}|"
-                  keep_tags="${keep_tags}${tag}|"
-                  ;;
+                *) keep=1 ;;
               esac
+            fi
+            case "$seen_versions" in
+              *"|${ver}|"*) : ;;  # newer release of this version line already kept
+              *) keep=1 ;;
+            esac
+            if [ "$keep" -eq 1 ]; then
+              keep_tags="${keep_tags}${tag}|"
+              seen_months="${seen_months}${month}|"
+              seen_versions="${seen_versions}${ver}|"
             fi
             i=$((i+1))
           done
