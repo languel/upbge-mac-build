@@ -144,13 +144,16 @@ fi
 
 ccache --max-size=20G >> "$LOG" 2>&1 || true
 
-# Upstream master (from ~4b43255) requires a KTX package (KTX-Software, built
-# from source by build_environment) that Blender's prebuilt macOS libs don't
-# ship, so configure fails with "Could not find a package configuration file
-# provided by Ktx". Disable it: the only loss is glTF KTX2 texture support.
-# Pre-seed the CMake cache so the make wrapper's configure inherits it.
+# Upstream master (from ~4b43255) added dependencies (KTX, Jolt, OpenTimelineIO)
+# that Blender's prebuilt macOS arm64 libs don't ship, so configure fails with
+# "Could not find a package configuration file provided by X". Disable them:
+#   KTX    — glTF KTX2 texture import/export
+#   Jolt   — Jolt physics backend (UPBGE's game engine uses Bullet, unaffected)
+#   OTIO   — OpenTimelineIO video sequencer import/export
+# Pre-seed the CMake cache so the make wrapper's configure inherits these.
 if [[ ! -f "$BUILD_DIR/CMakeCache.txt" ]]; then
-    cmake -S "$SRC" -B "$BUILD_DIR" -G Ninja -DWITH_KTX=OFF >> "$LOG" 2>&1 || true
+    cmake -S "$SRC" -B "$BUILD_DIR" -G Ninja \
+        -DWITH_KTX=OFF -DWITH_JOLT=OFF -DWITH_OPENTIMELINEIO=OFF >> "$LOG" 2>&1 || true
 fi
 
 # Build using the documented fast path. CMake will autodetect arm64 + Apple clang.
