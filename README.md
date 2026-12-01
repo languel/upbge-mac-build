@@ -21,7 +21,7 @@ Builds are native `arm64`, code-signed with a Developer ID, and notarized by App
 
 ## Local patches
 
-A handful of small patches are applied before building (Apple Clang 21 / Metal fixes and addon Python API ports — see [`docs/BUILD_NOTES.md`](docs/BUILD_NOTES.md) for full rationale). Patches are dropped as soon as upstream fixes land. If a patch stops applying, the CI build warns in the release notes.
+A handful of small patches are applied before building (Apple Clang 21 / Metal fixes — see [`docs/BUILD_NOTES.md`](docs/BUILD_NOTES.md) for full rationale). The `Add Character` and `Game Engine Publishing` addon API-port patches were retired after upstream absorbed them; the EEVEE null-shader guard was rebased for upstream's `.h` → `.hh` header rename. Patches are dropped as soon as upstream fixes land. If a patch stops applying, the CI build warns in the release notes.
 
 ## How builds are made
 

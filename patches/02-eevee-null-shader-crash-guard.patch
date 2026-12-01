@@ -4,8 +4,8 @@ index 474199ed578..d3bd447f0e5 100644
 +++ b/source/blender/draw/engines/eevee/eevee_shader.cc
 @@ -24,6 +24,8 @@
  
- #include "BLI_assert.h"
- #include "BLI_math_bits.h"
+ #include "BLI_assert.hh"
+ #include "BLI_math_bits.hh"
 +#include <array>
 +#include <cstdio>
  #include <fmt/format.h>
