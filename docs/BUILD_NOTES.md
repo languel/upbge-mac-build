@@ -58,14 +58,15 @@ The launcher backgrounds `build.sh` and writes status to `build.status` and `bui
 
 `git status` from inside `upbge/` will show these files as locally modified. Each patch is targeted and minimal so it's easy to rebase onto upstream as new master commits land.
 
-| # | File | Why patched |
-|---|------|-------------|
-| 1 | `source/blender/makesdna/DNA_defs.h` | Apple Clang 21 rejects `[[deprecated]]` placement |
-| 2 | `source/blender/draw/engines/eevee/eevee_shader.cc` | Crash guard on null deferred-light shader (NEW) |
-| 3 | `source/blender/draw/engines/eevee/shaders/eevee_shadow_tracing_lib.glsl` | BSL-preprocessor incompatibility for Metal (NEW) |
-| 4 | `scripts/addons_core/game_engine_add_basic_character.py` | 2.7x → 2.80+ API port |
-| 5 | `scripts/addons_core/game_engine_publishing.py` | 2.7x → 2.80+ API port |
-| 6 | `scripts/addons_core/bge_easyonline/__init__.py` | Python typo in `game_pre` handler |
+| Patch | File | Why patched |
+|-------|------|-------------|
+| 01 | `source/blender/makesdna/DNA_defs.h` | Apple Clang 21 rejects `[[deprecated]]` placement |
+| 02 | `source/blender/draw/engines/eevee/eevee_shader.cc` | Crash guard on null deferred-light shader; rebased for upstream's `.h` → `.hh` header rename |
+| 03 | `source/blender/draw/engines/eevee/shaders/eevee_shadow_tracing.bsl.hh` | BSL-preprocessor incompatibility for Metal |
+| 06 | `source/blenderplayer/CMakeLists.txt` | Install the Draco and Meshoptimizer glTF bridges in Blenderplayer |
+| 07 | `source/gameengine/Rasterizer/RAS_OpenGLRasterizer/CMakeLists.txt`, `source/gameengine/VideoTexture/CMakeLists.txt` | Link game-engine targets explicitly against Epoxy |
+
+The former 04 (`Add Character`) and 05 (`Game Engine Publishing`) addon API-port patches were retired after upstream absorbed the modernizations.
 
 ### 1. `DNA_DEPRECATED` macro — Apple Clang 21 compatibility
 
@@ -137,41 +138,7 @@ Same numerical result (1, 2, 4 weights, sum = 16), no array literal for the BSL 
 
 The deeper bug (BSL preprocessor swallowing `#define`s for the MSL backend) is upstream Blender territory — when they fix it, this workaround can be reverted to the original array form. Probably worth filing a Blender issue with a minimal repro if you want to push it upstream.
 
-### 4. `Add Character` addon — Blender 2.7x → 2.80+ port
-
-**File:** `scripts/addons_core/game_engine_add_basic_character.py`
-
-**Symptom:** `Error: Registering panel class: 'addcharacter' has category 'Add Character'`. Panel never appears.
-
-**Fix:**
-
-- `bl_region_type = 'TOOLS'` → `'UI'` (TOOLS region was deprecated in 2.80; modern category-bearing panels live in the N-panel sidebar = `'UI'`).
-- `scene.objects.active` → `view_layer.objects.active`.
-- `scene.objects.link(obj)` → `scene.collection.objects.link(obj)`.
-- `scene.cursor_location` → `scene.cursor.location`.
-- `obj.select = True` → `obj.select_set(True)`.
-- Drop the no-longer-existent `scene.render.engine = 'BLENDER_GAME'` assignment — UPBGE runs the BGE on top of EEVEE Next regardless of engine setting.
-- Drop removed kwargs (`view_align=`, `layers=`) from `mesh.primitive_cone_add`.
-- Switch from individual `register_class` calls to a `_classes` tuple loop.
-
-The BGE-specific surface (`obj.game.physics_type`, `bpy.ops.logic.sensor_add`, etc.) is preserved — those still exist in UPBGE.
-
-### 5. `Game Engine Publishing` addon — Blender 2.7x → 2.80+ port
-
-**File:** `scripts/addons_core/game_engine_publishing.py`
-
-**Symptom:** `module 'bpy.utils' has no attribute 'register_module'` at addon enable.
-
-**Fix:**
-
-- All 14 `PropertyGroup` declarations: `name = bpy.props.X(...)` → `name: bpy.props.X(...)` (annotation syntax required since 2.80).
-- `bpy.utils.register_module/unregister_module` (removed in 2.80) → explicit `_classes` tuple + `bpy.utils.register_class` loop.
-- All `layout.label("text")` → `layout.label(text="text")` (positional `text` removed).
-- `layout.operator(idname, "text")` → `layout.operator(idname, text="text")`.
-- Icon renames: `'ZOOMIN'` → `'ADD'`, `'ZOOMOUT'` → `'REMOVE'`.
-- Drop the `scene.render.engine == "BLENDER_GAME"` poll check on `RENDER_PT_publish` — that engine is gone, so the check would always be false and the panel would never show. Now polls `context.scene is not None`.
-
-### 6. `EasyOnline` addon — Python typo in `game_pre` handler
+### `EasyOnline` addon — Python typo in `game_pre` handler
 
 **File:** `scripts/addons_core/bge_easyonline/__init__.py:87`
 
